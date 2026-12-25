@@ -97,6 +97,35 @@ describe("provider package loading", () => {
     await expect(loadProviderFactory("workbuddy", tmp.dir)).rejects.toThrow("does not export")
     expect(Object.keys(PROVIDER_ADAPTERS)).toContain("codearts")
   })
+
+  test("finds the auth factory in community packages whose entry is the OpenCode build", async () => {
+    const tmp = await dir()
+    const packageDir = tmp.path("plugins", "node_modules", "@magpie-community", "opencode-trae-auth")
+    await mkdir(packageDir, { recursive: true })
+    // Mirrors @magpie-community/opencode-trae-auth: package.json "exports" points
+    // at opencode2.mjs (no auth factory), while opencode.mjs re-exports the
+    // Magpie auth plugins from index.mjs.
+    await writeFile(
+      join(packageDir, "package.json"),
+      JSON.stringify({ name: "@magpie-community/opencode-trae-auth", main: "./opencode.mjs", exports: { ".": "./opencode2.mjs" } }),
+      "utf8",
+    )
+    await writeFile(join(packageDir, "opencode2.mjs"), "export default { id: 'opencode' }\n", "utf8")
+    await writeFile(join(packageDir, "index.mjs"), "export const TraeCNAuthPlugin = () => 'from-index'\n", "utf8")
+    await writeFile(join(packageDir, "opencode.mjs"), "export { TraeCNAuthPlugin } from './index.mjs'\n", "utf8")
+    const factory = await loadProviderFactory("trae-cn", tmp.dir)
+    expect(factory()).toBe("from-index")
+  })
+
+  test("scans later entry files when index.mjs lacks the factory", async () => {
+    const tmp = await dir()
+    const packageDir = tmp.path("plugins", "node_modules", "@magpie-community", "opencode-zcode-auth")
+    await mkdir(packageDir, { recursive: true })
+    await writeFile(join(packageDir, "index.mjs"), "export const Internal = 1\n", "utf8")
+    await writeFile(join(packageDir, "opencode.mjs"), "export const ZCodeAuthPlugin = () => 'from-opencode'\n", "utf8")
+    const factory = await loadProviderFactory("zcode", tmp.dir)
+    expect(factory()).toBe("from-opencode")
+  })
 })
 
 describe("auth file locking", () => {

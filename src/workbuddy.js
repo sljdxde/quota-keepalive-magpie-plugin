@@ -100,19 +100,36 @@ export const PROVIDER_ADAPTERS = Object.freeze({
   },
 })
 
-export async function importMagpiePlugin(packageName, configHome) {
+const MAGPIE_PLUGIN_ENTRIES = ["index.mjs", "opencode.mjs", "magpie.mjs"]
+
+export async function importMagpiePlugin(packageName, configHome, requiredExports = []) {
+  const wanted = Array.isArray(requiredExports) ? requiredExports : [requiredExports]
+  const hasExport = (module) =>
+    !wanted.length || wanted.some((name) => typeof module?.[name] === "function")
   let lastError
+  let loaded
   try {
-    return await import(packageName)
+    const module = await import(packageName)
+    if (hasExport(module)) return module
+    loaded = module
   } catch (error) {
     lastError = error
   }
-  const path = join(configHome, "plugins", "node_modules", packageName, "index.mjs")
-  try {
-    return await import(pathToFileURL(path).href)
-  } catch (error) {
-    lastError = error
+  // Community auth packages point "exports" at their OpenCode entry (opencode2.mjs)
+  // while the Magpie auth factories live in another file of the same package
+  // (index.mjs / opencode.mjs / magpie.mjs). The bare import succeeds without
+  // the factory, so keep looking inside the installed package directory.
+  for (const entry of MAGPIE_PLUGIN_ENTRIES) {
+    const path = join(configHome, "plugins", "node_modules", packageName, entry)
+    try {
+      const module = await import(pathToFileURL(path).href)
+      if (hasExport(module)) return module
+      loaded ??= module
+    } catch (error) {
+      lastError = error
+    }
   }
+  if (loaded) return loaded
   throw new Error(
     `provider login package ${packageName} is unavailable; reinstall or update that provider plugin in Magpie (${
       lastError?.message || lastError
@@ -123,7 +140,7 @@ export async function importMagpiePlugin(packageName, configHome) {
 export async function loadProviderFactory(provider, configHome = magpieConfigHome()) {
   const adapter = PROVIDER_ADAPTERS[provider]
   if (!adapter) throw new Error(`${provider} has no registered keepalive adapter`)
-  const module = await importMagpiePlugin(adapter.package, configHome)
+  const module = await importMagpiePlugin(adapter.package, configHome, adapter.exports)
   for (const name of adapter.exports) {
     if (typeof module?.[name] === "function") return module[name]
   }
