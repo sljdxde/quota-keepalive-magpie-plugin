@@ -1,3 +1,4 @@
+import { accessSync, constants as fsConstants } from "node:fs"
 import { homedir } from "node:os"
 import { isAbsolute, join } from "node:path"
 
@@ -32,6 +33,21 @@ export function defaultStatePath() {
 
 export function defaultCommandPath() {
   return join(magpieConfigHome(), "daily-keepalive-command.json")
+}
+
+export function magpieCliCommand() {
+  const candidates = [
+    process.env.MAGPIE_CLI,
+    "/Applications/magpie.app/Contents/MacOS/magpie",
+    join(homedir(), ".magpie", "bin", "magpie"),
+  ].filter((value) => typeof value === "string" && value.length > 0)
+  for (const candidate of candidates) {
+    try {
+      accessSync(candidate, fsConstants.X_OK)
+      return candidate
+    } catch {}
+  }
+  return "magpie"
 }
 
 export function accountKey(auth) {

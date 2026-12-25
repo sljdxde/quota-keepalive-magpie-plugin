@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { beijingDay, errorText, magpieConfigHome, sanitize } from "./common.js"
 import { claimCommand, enqueueCommand, recordCommandResult } from "./commands.js"
+import { magpieCliCommand } from "./common.js"
 import { readInventory } from "./inventory.js"
 import {
   accountTag,
@@ -66,7 +67,7 @@ function parseJsonOutput(raw) {
   return null
 }
 
-function defaultRunMagpieJson(args, { timeoutMs = 120_000, command = "magpie" } = {}) {
+function defaultRunMagpieJson(args, { timeoutMs = 120_000, command = magpieCliCommand() } = {}) {
   return new Promise((resolve) => {
     execFile(
       command,
