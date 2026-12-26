@@ -530,6 +530,31 @@ describe("live option watcher", () => {
     expect(refreshed.config.configHome).toBe(configHome)
   })
 
+  test("startQuotaRefresher honors refreshEnabled=false and defaults to on", async () => {
+    const intervals = installIntervalCapture()
+    const timeouts = installTimeoutCapture()
+    const tmp = await dir()
+    const off = baseConfig(tmp, { refreshEnabled: false })
+    startQuotaRefresher({ config: off, refresh: async () => {} })
+    expect(intervals).toHaveLength(0)
+    expect(timeouts).toHaveLength(0)
+
+    const on = baseConfig(tmp)
+    startQuotaRefresher({ config: on, refresh: async () => {} })
+    expect(timeouts).toHaveLength(1)
+    expect(intervals).toHaveLength(1)
+    stopQuotaRefresher()
+    expect(intervals[0].cleared).toBe(true)
+    expect(timeouts[0].cleared).toBe(true)
+  })
+
+  test("resolveKeepaliveOptions treats refreshEnabled as opt-out only", async () => {
+    const tmp = await dir()
+    expect(baseConfig(tmp).refreshEnabled).toBe(true)
+    expect(resolveKeepaliveOptions({ refreshEnabled: false }).refreshEnabled).toBe(false)
+    expect(resolveKeepaliveOptions({}).refreshEnabled).toBe(true)
+  })
+
   test("logs live-option failures without stopping the watcher", async () => {
     const timers = installIntervalCapture()
     const tmp = await dir()

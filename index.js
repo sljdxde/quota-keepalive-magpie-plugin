@@ -237,6 +237,10 @@ export function startQuotaRefresher({
   intervalMs = REFRESH_INTERVAL_MS,
   firstDelayMs = 30_000,
 }) {
+  // Opt-out switch: quota refresh stays on by default for compatibility,
+  // and `refreshEnabled: false` stops the automatic 60-second refresher
+  // (scheduleEnabled only controls the check-in/keepalive scheduler).
+  if (config.refreshEnabled === false) return
   const signature = JSON.stringify([
     config.configHome || "",
     config.commandPath,
