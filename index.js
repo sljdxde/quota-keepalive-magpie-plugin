@@ -245,10 +245,15 @@ export function startQuotaRefresher({
     config.refreshLogPath,
     config.refreshLogMaxBytes,
     config.providerPreferences,
+    config.refreshEnabled,
   ])
   const previous = globalThis[QUOTA_REFRESHER]
   if (previous?.signature === signature) return
   stopQuotaRefresher()
+
+  if (config.refreshEnabled !== true) {
+    return
+  }
 
   let running = false
   const tick = async () => {

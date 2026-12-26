@@ -295,6 +295,7 @@ magpie plugin options quota-keepalive '{
   "scheduleMinutes": 60,
   "scheduleAction": "checkin",
   "keepaliveEnabled": false,
+  "refreshEnabled": true,
   "modelPreferences": {
     "workbuddy": "deepseek-v4.1-flash",
     "codearts": "deepseek-v4.1-flash"
@@ -316,6 +317,8 @@ magpie plugin options quota-keepalive '{
   `keepaliveEnabled` 为 `true` 时才会保留 `keepalive` / `all`；否则自动降为签到。
 - `keepaliveEnabled`：真实保活后端开关，默认 `false`。当前页面已隐藏所有保活入口，
   旧配置即使仍是 `all` 也只执行签到。
+- `refreshEnabled`：是否启用 60 秒自动额度刷新（`startQuotaRefresher`）。默认 `true` 保持兼容；
+  设为 `false` 时不再启动 60s 刷新定时器，已有的刷新器会被停掉。`scheduleEnabled` 定时任务不受影响。
 - `model`：可选的首选模型；不是白名单，候选仍会按可用性回退。
 - `modelPreferences`：按供应商指定首选模型，例如
   `{"workbuddy":"deepseek-v4.1-flash","codearts":"deepseek-v4.1-flash"}`。未配置时

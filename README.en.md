@@ -311,6 +311,7 @@ magpie plugin options quota-keepalive '{
   "scheduleMinutes": 60,
   "scheduleAction": "checkin",
   "keepaliveEnabled": false,
+  "refreshEnabled": true,
   "modelPreferences": {
     "workbuddy": "deepseek-v4.1-flash",
     "codearts": "deepseek-v4.1-flash"
@@ -330,6 +331,9 @@ magpie plugin options quota-keepalive '{
 - `scheduleAction`: `checkin`, `keepalive`, or `all`. Default `checkin`.
 - `keepaliveEnabled`: backend keepalive switch. Default `false`. The page hides all
   keepalive controls, and old `keepalive` / `all` schedules fall back to check-in.
+- `refreshEnabled`: enable the 60-second automatic quota refresher (`startQuotaRefresher`).
+  Default `true` for compatibility; `false` stops the existing refresher and does not start a
+  new one. The `scheduleEnabled` scheduler is unaffected.
 - `model`: optional preferred model; it is not a hard allowlist.
 - `modelPreferences`: preferred model per provider.
 - `modelCandidates`: maximum fallback candidates per account, default `4`.

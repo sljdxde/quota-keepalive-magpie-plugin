@@ -1364,6 +1364,7 @@
       providerPreferences = normalizePreferences(options.providerPreferences)
       accountPreferences = normalizePreferences(options.accountPreferences)
       $("schedule-enabled").checked = options.scheduleEnabled === true
+      $("refresh-enabled").checked = options.refreshEnabled !== false
       $("schedule-minutes").value = String(options.scheduleMinutes || 60)
       $("schedule-action").value = "checkin"
       $("schedule-status").textContent = scheduleDescription(options)
@@ -1381,6 +1382,7 @@
       scheduleEnabled: $("schedule-enabled").checked,
       scheduleMinutes: minutes,
       scheduleAction: "checkin",
+      refreshEnabled: $("refresh-enabled").checked,
     })))
     await loadSchedule(true)
   }

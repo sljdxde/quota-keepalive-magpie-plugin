@@ -326,6 +326,34 @@ describe("scheduler", () => {
 })
 
 describe("quota refresher", () => {
+  test("does not start when refreshEnabled is false and stops an existing refresher", async () => {
+    const intervals = installIntervalCapture()
+    const timeouts = installTimeoutCapture()
+    const tmp = await dir()
+    let runs = 0
+    const refresh = async () => {
+      runs++
+    }
+    // Enabled first (default), so a refresher exists to be stopped.
+    startQuotaRefresher({ config: baseConfig(tmp), refresh })
+    expect(intervals).toHaveLength(1)
+    expect(timeouts).toHaveLength(1)
+
+    // Same command/log layout but refreshEnabled=false: signature changes,
+    // the running refresher is stopped and a new one is not created.
+    startQuotaRefresher({ config: { ...baseConfig(tmp), refreshEnabled: false }, refresh })
+    expect(intervals[0].cleared).toBe(true)
+    expect(timeouts[0].cleared).toBe(true)
+    expect(intervals).toHaveLength(1)
+    expect(timeouts).toHaveLength(1)
+    stopQuotaRefresher()
+
+    // Calling again stays a no-op.
+    startQuotaRefresher({ config: { ...baseConfig(tmp), refreshEnabled: false }, refresh })
+    expect(intervals).toHaveLength(1)
+    stopQuotaRefresher()
+  })
+
   test("runs once at a time on the configured interval and reloads changed options", async () => {
     const intervals = installIntervalCapture()
     const timeouts = installTimeoutCapture()
